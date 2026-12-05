@@ -14,6 +14,16 @@ Developed by **Mohamed Ashraf** as a Computer Graphics project, this enhanced ed
 
 ---
 
+## 🎬 Official Cinematic Trailer
+
+[![Watch the official Flight Simulator cinematic trailer](docs/trailer/trailer-cover.jpg)](https://github.com/MohamedAshraf-DE/Flight-Simulator/blob/main/docs/trailer/Flight-Simulator-Cinematic-Trailer.mp4)
+
+**45 seconds · Full HD 1080p · Actual gameplay footage**
+
+[▶ Watch the trailer](https://github.com/MohamedAshraf-DE/Flight-Simulator/blob/main/docs/trailer/Flight-Simulator-Cinematic-Trailer.mp4) · [⬇ Download the MP4](https://raw.githubusercontent.com/MohamedAshraf-DE/Flight-Simulator/main/docs/trailer/Flight-Simulator-Cinematic-Trailer.mp4)
+
+---
+
 ## 🌟 Why This Project Matters
 
 ### 🎮 For Players & Flight Enthusiasts
