@@ -227,7 +227,7 @@ Performance varies by hardware. The full-course test used an automated test pilo
 
 ## 📄 License & Attribution
 
-**Enhanced edition (2026): Mohamed Ashraf** — cinematic graphics, HUD, audio and ring challenge development, with AI-assisted implementation.
+**Enhanced edition (2026): Mohamed Ashraf** — cinematic graphics, HUD, audio and ring challenge development.
 
 The simulation foundation is based on [OpenGL_Flightsim](https://github.com/gue-ni/OpenGL_Flightsim) by Jakob Maier (2023).
 
