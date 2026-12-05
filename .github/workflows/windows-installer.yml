@@ -1,0 +1,86 @@
+name: Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/windows-installer.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-installer-v1
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download verified portable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.0 --repo "${{ github.repository }}" --pattern "Flight-Simulator-v1.0.0-Windows-x64.zip" --dir "${{ runner.temp }}"
+          if ($LASTEXITCODE -ne 0) { throw "Download failed" }
+
+      - name: Ensure Inno Setup is installed
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup install failed" }
+          }
+
+      - name: Compile setup
+        shell: pwsh
+        run: |
+          .\installer\Build-Installer.ps1 -PortableZip (Join-Path $env:RUNNER_TEMP 'Flight-Simulator-v1.0.0-Windows-x64.zip')
+
+      - name: Smoke test install, payload and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path '.\dist\Flight-Simulator-v1.0.0-Windows-x64-Setup.exe').Path
+          $target = Join-Path $env:RUNNER_TEMP 'flight-installer-smoke'
+          $args = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=desktopicon',"/DIR=`"$target`"")
+          $p = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
+          foreach ($f in @('flightsim.exe','flight.ico','SDL2.dll','msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll','assets\models\falcon.obj','shaders\ring.vert','LICENSE','unins000.exe')) {
+            if (-not (Test-Path (Join-Path $target $f))) { throw "Installed file missing: $f" }
+          }
+          if (Get-ChildItem $target -Recurse -File -Filter '*.mp3') { throw "Unexpected music file" }
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          $link = Join-Path $desktop 'Flight Simulator.lnk'
+          if (-not (Test-Path $link)) { throw "Desktop shortcut missing" }
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+          if ($shortcut.TargetPath -ne (Join-Path $target 'flightsim.exe') -or $shortcut.WorkingDirectory -ne $target) { throw "Shortcut target or working directory incorrect" }
+          $u = Start-Process -FilePath (Join-Path $target 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstall failed: $($u.ExitCode)" }
+          if ((Test-Path (Join-Path $target 'flightsim.exe')) -or (Test-Path $link)) { throw "Uninstall did not remove installed artifacts" }
+          Get-FileHash $setup -Algorithm SHA256
+
+      - name: Save installer as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flight-Simulator-v1.0.0-Windows-x64-Setup
+          path: dist/Flight-Simulator-v1.0.0-Windows-x64-Setup.exe
+          if-no-files-found: error
+
+      - name: Publish setup alongside existing ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $name = 'Flight-Simulator-v1.0.0-Windows-x64-Setup.exe'
+          $assets = gh release view v1.0.0 --repo "${{ github.repository }}" --json assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Cannot read release" }
+          if ($assets.assets.name -contains $name) { throw "Setup asset already exists; refusing to overwrite it." }
+          gh release upload v1.0.0 ".\dist\$name" --repo "${{ github.repository }}"
+          if ($LASTEXITCODE -ne 0) { throw "Publishing failed" }
