@@ -1,80 +1,56 @@
-#version 330 core
+#version 430 core
+// Geometry clipmap vertex shader: displaces the flat ring grids with the height texture.
 layout (location = 0) in vec3 a_Pos;
 
 uniform mat4 u_View;
 uniform mat4 u_Model;
 uniform mat4 u_Projection;
 
-uniform sampler2D u_Heightmap;
-uniform sampler2D u_Normalmap;
+uniform sampler2D u_Heightmap;  // R32F, metres, mirrored repeat
 
 uniform vec3    u_CameraPos;
 uniform float   u_Scale;
-uniform float   u_SegmentSize;
+uniform float   u_SegmentSize;  // vertex spacing of the current clipmap level (m)
 uniform float   u_Level;
-uniform float   u_TerrainSize;
+uniform float   u_TerrainSize;  // width and length of the area covered by the height map (m)
+uniform float   u_TexelSize;    // size of one height texel (m)
 
-out vec3 Color;
-out vec3 Normal;
 out vec3 FragPos;
 out vec2 TexCoord;
 
-flat out float Factor;
-
-float scale(float input_val, float in_min, float in_max, float out_min, float out_max)
+// bicubic B-spline height lookup (4 bilinear fetches)
+float heightBicubic(vec2 uv)
 {
-    return (input_val - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
-}
-
-float getHeight(vec2 uv)
-{
-    if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.x > 1)
-    {
-        return 0.0;
-    }
-
-#if 1
-    float height = texture(u_Heightmap, uv).r;
-#else
-    vec3 val = texture(u_Heightmap, uv).rgb * 255.0;
-    float height = (val.r * 256.0 + val.g + val.b / 256.0) - 32768.0;
-#endif
-
-
-    float scale = 3000;
-    float shift = 0;
-    return scale * height + shift;
-}
-
-vec3 getNormal(vec2 uv)
-{
-    return normalize(texture(u_Normalmap, uv).rgb);
-}
-
-vec2 getUV(vec2 pos)
-{
-    vec2 coord = pos / Factor;
-    coord.x = scale(coord.x, -1.0, 1.0, 0.0, 1.0);
-    coord.y = scale(coord.y, -1.0, 1.0, 0.0, 1.0);
-    return coord;
+  vec2 size = vec2(textureSize(u_Heightmap, 0));
+  vec2 p = uv * size - 0.5;
+  vec2 f = fract(p);
+  p -= f;
+  vec2 f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (-f3 + 3.0 * f2 - 3.0 * f + 1.0) / 6.0;
+  vec2 w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;
+  vec2 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0;
+  vec2 w3 = f3 / 6.0;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (w1 / g0 - 1.0 + p + 0.5) / size;
+  vec2 h1 = (w3 / g1 + 1.0 + p + 0.5) / size;
+  float r0 = mix(textureLod(u_Heightmap, h0, 0.0).r, textureLod(u_Heightmap, vec2(h1.x, h0.y), 0.0).r, g1.x);
+  float r1 = mix(textureLod(u_Heightmap, vec2(h0.x, h1.y), 0.0).r, textureLod(u_Heightmap, h1, 0.0).r, g1.x);
+  return mix(r0, r1, g1.y);
 }
 
 void main()
 {
-    // size of the area covered by the heightmap
-    Factor = u_TerrainSize / 2.0;
+  FragPos = vec3(u_Model * vec4(a_Pos, 1.0));
+  TexCoord = FragPos.xz / u_TerrainSize + 0.5;
 
-    FragPos = vec3(u_Model * vec4(a_Pos, 1.0));
-    TexCoord = getUV(FragPos.xz);
+  // Pre-filtered heights for distant terrain (the clipmap vertex spacing grows roughly with distance / 60), so distant
+  // mountains do not shimmer while the camera moves. The level of detail depends only on the vertex position (not
+  // on the ring it belongs to), so vertices shared by two rings get identical heights: no cracks.
+  // Near the camera the heights are filtered bicubically: no visible creases along the height texel grid.
+  float dist = length(FragPos.xz - u_CameraPos.xz);
+  float lod = max(0.0, log2(dist / (60.0 * u_TexelSize)));
+  float bilinear = textureLod(u_Heightmap, TexCoord, lod).r;
+  FragPos.y = lod < 1.0 ? mix(heightBicubic(TexCoord), bilinear, lod) : bilinear;
 
-    FragPos.y = getHeight(TexCoord);
-
-    Normal = getNormal(TexCoord);
-
-	  Color = vec3(1.0, u_Level, 0.0);
-
-    gl_Position = u_Projection * u_View * vec4(FragPos, 1.0);
+  gl_Position = u_Projection * u_View * vec4(FragPos, 1.0);
 }
-
-
-

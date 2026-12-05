@@ -6,10 +6,21 @@ set(CMAKE_CXX_STANDARD 20)
 
 find_package(GLEW REQUIRED)
 find_package(SDL2 REQUIRED)
+find_package(SDL2_mixer REQUIRED)  # background music
 
 add_executable(flightsim
     # Source files
     src/ai.h
+    src/aircraft.h
+    src/atmosphere.h
+    src/hud.h
+    src/ring_challenge.h
+    src/ring_renderer.h
+    src/sfx.h
+    src/dr_mp3.h
+    src/music.cpp
+    src/music.h
+    src/postfx.h
     src/terrain.h
     src/collider.h
     src/data.h
@@ -45,6 +56,7 @@ target_include_directories(flightsim PUBLIC
 
 target_link_libraries(flightsim
     SDL2
+    $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer>
     GLEW
     GL
     GLU

@@ -22,7 +22,47 @@ namespace gfx
 namespace gl
 {
 
-Shader::Shader(const std::string& path) : Shader(load_text_file(path + ".vert"), load_text_file(path + ".frag")) {}
+std::string load_shader_source(const std::string& path)
+{
+  std::string source = load_text_file(path);
+  if (source.empty()) {
+    std::cout << "ERROR::SHADER::FILE_NOT_FOUND " << path << std::endl;
+    return source;
+  }
+
+  const std::string directory = path.substr(0, path.find_last_of("/\\") + 1);
+  std::stringstream in(source), out;
+  std::string line;
+  while (std::getline(in, line)) {
+    auto pos = line.find("#include");
+    if (pos != std::string::npos && line.find_first_not_of(" \t") == pos) {
+      auto first = line.find('"'), last = line.find_last_of('"');
+      if (first != std::string::npos && last > first) {
+        out << load_shader_source(directory + line.substr(first + 1, last - first - 1)) << "\n";
+        continue;
+      }
+    }
+    out << line << "\n";
+  }
+  return out.str();
+}
+
+float max_anisotropy()
+{
+  static float value = -1.0f;
+  if (value < 0.0f) {
+    value = 1.0f;
+    if (GLEW_EXT_texture_filter_anisotropic || GLEW_ARB_texture_filter_anisotropic) {
+      glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
+    }
+  }
+  return value;
+}
+
+Shader::Shader(const std::string& path)
+    : Shader(load_shader_source(path + ".vert"), load_shader_source(path + ".frag"))
+{
+}
 
 Shader::Shader(const std::string& vertShader, const std::string& fragShader)
 {
@@ -36,10 +76,10 @@ Shader::Shader(const std::string& vertShader, const std::string& fragShader)
 
   // check for shader compile errors
   int success;
-  char infoLog[512];
+  char infoLog[2048];
   glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
   if (!success) {
-    glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
+    glGetShaderInfoLog(vertexShader, sizeof(infoLog), NULL, infoLog);
     std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
   }
 
@@ -50,7 +90,7 @@ Shader::Shader(const std::string& vertShader, const std::string& fragShader)
   // check for shader compile errors
   glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
   if (!success) {
-    glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
+    glGetShaderInfoLog(fragmentShader, sizeof(infoLog), NULL, infoLog);
     std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED\n" << infoLog << std::endl;
   }
   // link shaders
@@ -61,7 +101,7 @@ Shader::Shader(const std::string& vertShader, const std::string& fragShader)
   // check for linking errors
   glGetProgramiv(id, GL_LINK_STATUS, &success);
   if (!success) {
-    glGetProgramInfoLog(id, 512, NULL, infoLog);
+    glGetProgramInfoLog(id, sizeof(infoLog), NULL, infoLog);
     std::cout << "ERROR::SHADER::PROGRAM::LINKING_FAILED\n" << infoLog << std::endl;
   }
   glDeleteShader(vertexShader);
@@ -74,31 +114,30 @@ void Shader::bind() const { glUseProgram(id); }
 
 void Shader::unbind() const { glUseProgram(0); }
 
-void Shader::uniform(const std::string& name, int value) { glUniform1i(glGetUniformLocation(id, name.c_str()), value); }
-
-void Shader::uniform(const std::string& name, unsigned int value)
+GLint Shader::location(const std::string& name)
 {
-  glUniform1ui(glGetUniformLocation(id, name.c_str()), value);
+  auto it = locations.find(name);
+  if (it != locations.end()) return it->second;
+  GLint loc = glGetUniformLocation(id, name.c_str());
+  locations.emplace(name, loc);
+  return loc;
 }
 
-void Shader::uniform(const std::string& name, float value)
-{
-  glUniform1f(glGetUniformLocation(id, name.c_str()), value);
-}
+void Shader::uniform(const std::string& name, int value) { glUniform1i(location(name), value); }
 
-void Shader::uniform(const std::string& name, const glm::vec3& value)
-{
-  glUniform3fv(glGetUniformLocation(id, name.c_str()), 1, &value[0]);
-}
+void Shader::uniform(const std::string& name, unsigned int value) { glUniform1ui(location(name), value); }
 
-void Shader::uniform(const std::string& name, const glm::vec4& value)
-{
-  glUniform4fv(glGetUniformLocation(id, name.c_str()), 1, &value[0]);
-}
+void Shader::uniform(const std::string& name, float value) { glUniform1f(location(name), value); }
+
+void Shader::uniform(const std::string& name, const glm::vec2& value) { glUniform2fv(location(name), 1, &value[0]); }
+
+void Shader::uniform(const std::string& name, const glm::vec3& value) { glUniform3fv(location(name), 1, &value[0]); }
+
+void Shader::uniform(const std::string& name, const glm::vec4& value) { glUniform4fv(location(name), 1, &value[0]); }
 
 void Shader::uniform(const std::string& name, const glm::mat4& value)
 {
-  glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, &value[0][0]);
+  glUniformMatrix4fv(location(name), 1, GL_FALSE, &value[0][0]);
 }
 
 Texture::Texture(const std::string& path) : Texture(path, {}) {}
@@ -108,6 +147,8 @@ unsigned char* Texture::load_image(const std::string path, int* width, int* heig
   stbi_set_flip_vertically_on_load(flip);
   return stbi_load(path.c_str(), width, height, channels, 0);
 }
+
+void Texture::free_image(unsigned char* data) { stbi_image_free(data); }
 
 Texture::Texture(const std::string& path, const TextureParams& params)
 {
@@ -130,13 +171,22 @@ Texture::Texture(const std::string& path, const TextureParams& params)
 
   if (data) {
     auto format = get_format(channels);
+    GLint internal_format = format;
+    if (params.srgb) {
+      internal_format = (channels == 4) ? GL_SRGB8_ALPHA8 : GL_SRGB8;
+    }
 
-    // std::cout  << path << ": format = " << format << ", channels = " <<
-    // channels << std::endl;
-    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);  // rows of RGB images are not necessarily 4-byte aligned
+    glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glGenerateMipmap(GL_TEXTURE_2D);
+
+    bool mipmapped = params.texture_min_filter != GL_LINEAR && params.texture_min_filter != GL_NEAREST;
+    if (params.anisotropic && mipmapped && max_anisotropy() > 1.0f) {
+      glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, max_anisotropy());
+    }
   } else {
-    std::cout << "Failed to load texture" << std::endl;
+    std::cout << "Failed to load texture: " << path << std::endl;
   }
   stbi_image_free(data);
 }
@@ -258,18 +308,25 @@ Geometry::Geometry(const std::vector<float>& vertices, const VertexLayout& layou
   glVertexAttribPointer(index, 3, GL_FLOAT, GL_FALSE, stride * sizeof(float), (void*)0);
   glEnableVertexAttribArray(index);
 
-  if (layout == POS_NORM || layout == POS_NORM_UV)  // add normal
+  if (layout == POS_NORM || layout == POS_NORM_UV || layout == POS_NORM_UV_MAT)  // add normal
   {
     index++;
     glVertexAttribPointer(index, 3, GL_FLOAT, GL_FALSE, stride * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(index);
   }
 
-  if (layout == POS_UV || layout == POS_NORM_UV)  // add uv
+  if (layout == POS_UV || layout == POS_NORM_UV || layout == POS_NORM_UV_MAT)  // add uv
   {
     index++;
     glVertexAttribPointer(index, 2, GL_FLOAT, GL_FALSE, stride * sizeof(float),
                           (void*)(static_cast<int>(index) * 3 * sizeof(float)));
+    glEnableVertexAttribArray(index);
+  }
+
+  if (layout == POS_NORM_UV_MAT)  // add material id
+  {
+    index++;
+    glVertexAttribPointer(index, 1, GL_FLOAT, GL_FALSE, stride * sizeof(float), (void*)(8 * sizeof(float)));
     glEnableVertexAttribArray(index);
   }
 
@@ -296,6 +353,8 @@ int Geometry::get_stride(const VertexLayout& layout)
       return 6;
     case POS_NORM_UV:
       return 8;
+    case POS_NORM_UV_MAT:
+      return 9;
   }
   return 0;
 }
@@ -305,6 +364,15 @@ Object3D::Type Camera::get_type() const { return Object3D::Type::CAMERA; }
 glm::mat4 Camera::get_view_matrix() const { return glm::inverse(transform); }
 
 glm::mat4 Camera::get_projection_matrix() const { return m_projection; }
+
+void Camera::set_perspective(float fov, float aspect, float near, float far)
+{
+  m_fov = fov;
+  m_aspect = aspect;
+  m_near = near;
+  m_far = far;
+  m_projection = glm::perspective(fov, aspect, near, far);
+}
 
 void Camera::look_at(const glm::vec3& target)
 {
@@ -463,14 +531,45 @@ Object3D::Type Light::get_type() const { return Object3D::Type::LIGHT; }
 
 glm::mat4 Light::light_space_matrix()
 {
-  float near_plane = 0.1f, far_plane = 10.0f, m = 10.0f;
-  auto wp = get_world_position();
-  glm::mat4 light_view = glm::lookAt(wp, glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-  glm::mat4 light_projection = glm::ortho(-m, m, -m, m, near_plane, far_plane);
+  // orthographic shadow volume around `shadow_target`, looking along the light direction
+  const float m = shadow_extent;
+  const glm::vec3 direction = glm::normalize(get_world_position());
+  const glm::vec3 eye = shadow_target + direction * (m * 4.0f);
+  const glm::vec3 up = std::abs(direction.y) > 0.99f ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+  glm::mat4 light_view = glm::lookAt(eye, shadow_target, up);
+  glm::mat4 light_projection = glm::ortho(-m, m, -m, m, 0.1f, m * 8.0f);
   return light_projection * light_view;
 }
 
-void Renderer::render(Camera& camera, Object3D& scene)
+void Environment::bind_textures() const
+{
+  glActiveTexture(GL_TEXTURE0 + NOISE_UNIT);
+  glBindTexture(GL_TEXTURE_2D, noise_texture);
+  glActiveTexture(GL_TEXTURE0 + SKY_UNIT);
+  glBindTexture(GL_TEXTURE_CUBE_MAP, sky_cubemap);
+  glActiveTexture(GL_TEXTURE0);
+}
+
+void Environment::apply(gl::Shader& shader) const
+{
+  shader.uniform("u_SunDirection", sun_direction);
+  shader.uniform("u_SunColor", sun_color);
+  shader.uniform("u_SkyAmbient", sky_ambient);
+  shader.uniform("u_GroundAmbient", ground_ambient);
+  shader.uniform("u_Time", time);
+  shader.uniform("u_FogDensity", fog_density);
+  shader.uniform("u_FogHeight", fog_height);
+  shader.uniform("u_CloudAltitude", cloud_altitude);
+  shader.uniform("u_CloudCoverage", cloud_coverage);
+  shader.uniform("u_CloudWind", cloud_wind);
+  shader.uniform("u_SkyMips", sky_cubemap_mips);
+  shader.uniform("u_NoiseTexture", NOISE_UNIT);
+  shader.uniform("u_SkyCubemap", SKY_UNIT);
+  shader.uniform("u_ExhaustPosition", exhaust_position);
+  shader.uniform("u_ExhaustColor", exhaust_color);
+}
+
+void Renderer::render(Camera& camera, Object3D& scene, GLuint target_fbo)
 {
   scene.update_world_matrix(false);
 
@@ -479,6 +578,9 @@ void Renderer::render(Camera& camera, Object3D& scene)
   context.shadow_map = shadow_map;
   context.shadow_caster = nullptr;
   context.background_color = background;
+  context.environment = environment;
+
+  if (environment) environment->bind_textures();
 
   scene.traverse([&context](Object3D* obj) {
     if (obj->get_type() == Object3D::Type::LIGHT) {
@@ -498,11 +600,20 @@ void Renderer::render(Camera& camera, Object3D& scene)
     glViewport(0, 0, shadow_map->width, shadow_map->height);
     glBindFramebuffer(GL_FRAMEBUFFER, shadow_map->fbo);
     glClear(GL_DEPTH_BUFFER_BIT);
+    // slope-scaled depth bias against shadow acne
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);
     scene.draw(context);
+    glDisable(GL_POLYGON_OFFSET_FILL);
   }
 
+  // shadow map is sampled by every lit shader from a fixed texture unit
+  glActiveTexture(GL_TEXTURE0 + Environment::SHADOW_UNIT);
+  glBindTexture(GL_TEXTURE_2D, shadow_map->depth_map.id);
+  glActiveTexture(GL_TEXTURE0);
+
   context.is_shadow_pass = false;
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);
   glViewport(0, 0, m_width, m_height);
   glClearColor(background.x, background.y, background.z, 1.0f);
   // glClearColor(1, 0, 1, 1);
@@ -517,8 +628,17 @@ void Renderer::render(Camera& camera, Object3D& scene)
 
 void Mesh::draw_self(RenderContext& context)
 {
-  glm::mat4 lightSpaceMatrix(1.0f);
+  prepare(context);
 
+  m_geometry->bind();
+
+  glDrawArrays(GL_TRIANGLES, 0, m_geometry->triangle_count);
+  m_geometry->unbind();
+  // note: children are drawn by Object3D::draw(); drawing them here as well rendered them twice
+}
+
+gl::Shader* Mesh::prepare(RenderContext& context)
+{
   if (context.is_shadow_pass) {
     assert(context.shadow_caster);
 
@@ -527,6 +647,7 @@ void Mesh::draw_self(RenderContext& context)
     shader->bind();
     shader->uniform("u_Model", transform);
     shader->uniform("u_LightSpaceMatrix", context.shadow_caster->light_space_matrix());
+    return shader;
   } else {
     gl::Shader* shader = m_material->get_shader();
 
@@ -540,6 +661,7 @@ void Mesh::draw_self(RenderContext& context)
     }
 
     shader->uniform("u_BackgroundColor", context.background_color);
+    if (context.environment) context.environment->apply(*shader);
     shader->uniform("u_NumLights", static_cast<int>(context.lights.size()));
     shader->uniform("u_CameraPosition", context.camera->get_world_position());
     shader->uniform("u_ReceiveShadow", (receive_shadow && context.shadow_caster));
@@ -553,18 +675,11 @@ void Mesh::draw_self(RenderContext& context)
       shader->uniform("u_Lights[" + index + "].position", context.lights[i]->get_world_position());
     }
 
-    context.shadow_map->depth_map.bind(0);
-    shader->uniform("u_ShadowMap", 0);
+    shader->uniform("u_ShadowMap", Environment::SHADOW_UNIT);
 
     m_material->bind();
+    return shader;
   }
-
-  m_geometry->bind();
-
-  glDrawArrays(GL_TRIANGLES, 0, m_geometry->triangle_count);
-  m_geometry->unbind();
-
-  draw_children(context);
 }
 
 ShadowMap::ShadowMap(unsigned int shadow_width, unsigned int shadow_height)
@@ -572,25 +687,30 @@ ShadowMap::ShadowMap(unsigned int shadow_width, unsigned int shadow_height)
 {
   // glGenTextures(1, &depth_map_texture_id);
   glBindTexture(GL_TEXTURE_2D, depth_map.id);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, shadow_width, shadow_height, 0, GL_DEPTH_COMPONENT, GL_FLOAT,
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, shadow_width, shadow_height, 0, GL_DEPTH_COMPONENT, GL_FLOAT,
                NULL);
 
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  // hardware depth comparison + bilinear filtering = free 2x2 PCF per tap (sampler2DShadow in GLSL)
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+  // everything outside of the shadow volume is lit
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+  const float border[] = {1.0f, 1.0f, 1.0f, 1.0f};
+  glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
 
   glGenFramebuffers(1, &fbo);
   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth_map.id, 0);
   glDrawBuffer(GL_NONE);
   glReadBuffer(GL_NONE);
-  glBindBuffer(GL_FRAMEBUFFER, 0);
-
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
     std::cout << "failure\n";
     exit(-1);
   }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
 void FirstPersonController::update(Object3D& target, float dt)
@@ -647,11 +767,18 @@ void FirstPersonController::move(const Direction& direction)
 
 void OrbitController::update(Object3D& target, const glm::vec3& center, float dt)
 {
+  // exponential smoothing (frame-rate independent) of the mouse-driven angles and the zoom radius
+  const float k = 1.0f - std::exp(-12.0f * dt);
+  if (m_smooth_radius < 0.0f) m_smooth_radius = radius;
+  m_smooth_yaw += (m_yaw - m_smooth_yaw) * k;
+  m_smooth_pitch += (m_pitch - m_smooth_pitch) * k;
+  m_smooth_radius += (radius - m_smooth_radius) * k;
+
   glm::vec3 front;
-  front.x = cos(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
-  front.y = sin(glm::radians(m_pitch));
-  front.z = sin(glm::radians(m_yaw)) * cos(glm::radians(m_pitch));
-  auto offset = glm::normalize(front) * radius;
+  front.x = cos(glm::radians(m_smooth_yaw)) * cos(glm::radians(m_smooth_pitch));
+  front.y = sin(glm::radians(m_smooth_pitch));
+  front.z = sin(glm::radians(m_smooth_yaw)) * cos(glm::radians(m_smooth_pitch));
+  auto offset = glm::normalize(front) * m_smooth_radius;
 
   const auto pos = center + offset;
   target.set_position(pos);
@@ -763,6 +890,51 @@ std::vector<float> load_obj(const std::string path)
     }
   }
 
+  return vertices;
+}
+
+std::vector<float> load_obj_with_material_ids(const std::string path)
+{
+  std::vector<float> vertices;
+  std::istringstream source(load_text_file(path));
+
+  std::string warning, error;
+  tinyobj::attrib_t attributes;
+  std::vector<tinyobj::shape_t> shapes;
+  std::vector<tinyobj::material_t> materials;
+
+  if (!tinyobj::LoadObj(&attributes, &shapes, &materials, &warning, &error, &source)) {
+    std::cout << "loadObj::Error: " << warning << error << std::endl;
+    return {};
+  }
+
+  // the material is derived from the Blender object name (e.g. "Cannopy_Sphere", "Pilot_Cube.007")
+  auto material_of = [](const std::string& name) {
+    if (name.find("annopy") != std::string::npos || name.find("anopy") != std::string::npos) return MAT_CANOPY;
+    if (name.find("Cockpit") != std::string::npos) return MAT_COCKPIT;
+    if (name.find("Pilot") != std::string::npos) return MAT_PILOT;
+    return MAT_AIRFRAME;
+  };
+
+  // transparent canopy triangles are emitted last, so they can be drawn in a separate, blended draw call
+  for (int pass = 0; pass < 2; pass++) {
+    for (const auto& shape : shapes) {
+      const MaterialId material = material_of(shape.name);
+      if ((material == MAT_CANOPY) != (pass == 1)) continue;
+
+      size_t index_offset = 0;
+      for (size_t f = 0; f < shape.mesh.num_face_vertices.size(); f++) {
+        for (size_t v = 0; v < 3; v++) {
+          tinyobj::index_t idx = shape.mesh.indices[index_offset + v];
+          for (int i = 0; i < 3; i++) vertices.push_back(attributes.vertices[3 * idx.vertex_index + i]);
+          for (int i = 0; i < 3; i++) vertices.push_back(attributes.normals[3 * idx.normal_index + i]);
+          for (int i = 0; i < 2; i++) vertices.push_back(attributes.texcoords[2 * idx.texcoord_index + i]);
+          vertices.push_back(static_cast<float>(material));
+        }
+        index_offset += 3;
+      }
+    }
+  }
   return vertices;
 }
 

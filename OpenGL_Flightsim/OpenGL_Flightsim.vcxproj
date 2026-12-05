@@ -30,26 +30,26 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
@@ -70,7 +70,11 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="UserMacros">
+    <!-- SDL2_mixer (background music) from vcpkg; override with /p:VcpkgInstalledBin=... /p:VcpkgInstalledLib=... -->
+    <VcpkgInstalledBin Condition="'$(VcpkgInstalledBin)'==''">C:\vcpkg\installed\x64-windows\bin</VcpkgInstalledBin>
+    <VcpkgInstalledLib Condition="'$(VcpkgInstalledLib)'==''">C:\vcpkg\installed\x64-windows\lib</VcpkgInstalledLib>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -112,7 +116,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>C:\Users\jakob\Documents\libraries\glew-2.1.0\lib\Release\x64;C:\Users\jakob\Documents\libraries\SDL2\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;SDL2_mixer.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /y /i /s $(ProjectDir)assets  $(OutDir)assets
@@ -125,9 +129,9 @@ xcopy /y /i /s $(ProjectDir)shaders  $(OutDir)shaders</Command>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;GLM_ENABLE_EXPERIMENTAL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\lib\glew-2.2.0\include;$(ProjectDir)..\lib\SDL2-2.26.4\include;$(ProjectDir)..\lib\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include\SDL2;$(ProjectDir)..\lib\glew-2.2.0\include;$(ProjectDir)..\lib\SDL2-2.26.4\include;$(ProjectDir)..\lib\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <DebugInformationFormat>None</DebugInformationFormat>
     </ClCompile>
@@ -136,14 +140,15 @@ xcopy /y /i /s $(ProjectDir)shaders  $(OutDir)shaders</Command>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)..\lib\glew-2.2.0\lib\Release\x64;$(ProjectDir)..\lib\SDL2-2.26.4\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\lib\glew-2.2.0\lib\Release\x64;$(ProjectDir)..\lib\SDL2-2.26.4\lib\x64;$(VcpkgInstalledLib);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;SDL2_mixer.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /y /i /s $(ProjectDir)assets  $(OutDir)assets
-xcopy /y /i /s $(ProjectDir)shaders  $(OutDir)shaders
-xcopy /y /i /s $(ProjectDir)..\lib\SDL2-2.26.4\lib\x64\*.dll $(OutDir)
-xcopy /y /i /s $(ProjectDir)..\lib\glew-2.2.0\bin\Release\x64\*.dll $(OutDir)</Command>
+      <Command>xcopy /y /i /s "$(ProjectDir)assets" "$(OutDir)assets"
+xcopy /y /i /s "$(ProjectDir)shaders" "$(OutDir)shaders"
+if not exist "$(ProjectDir)assets\music\background.mp3" echo warning: assets\music\background.mp3 is missing, the simulator will run without music
+for %%f in (SDL2.dll SDL2_mixer.dll vorbisfile.dll vorbis.dll ogg.dll wavpackdll.dll) do if exist "$(VcpkgInstalledBin)\%%f" xcopy /y /d "$(VcpkgInstalledBin)\%%f" "$(OutDir)" &gt;nul
+exit /b 0</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -156,6 +161,7 @@ xcopy /y /i /s $(ProjectDir)..\lib\glew-2.2.0\bin\Release\x64\*.dll $(OutDir)</C
     <ClCompile Include="lib\imgui\imgui_widgets.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\gfx.cpp" />
+    <ClCompile Include="src\music.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\basic.frag" />
@@ -174,9 +180,36 @@ xcopy /y /i /s $(ProjectDir)..\lib\glew-2.2.0\bin\Release\x64\*.dll $(OutDir)</C
     <None Include="shaders\screen.vert" />
     <None Include="shaders\skybox.frag" />
     <None Include="shaders\skybox.vert" />
+    <None Include="shaders\common.glsl" />
+    <None Include="shaders\exhaust.frag" />
+    <None Include="shaders\exhaust.vert" />
+    <None Include="shaders\ring.frag" />
+    <None Include="shaders\ring.vert" />
+    <None Include="shaders\ring_portal.frag" />
+    <None Include="shaders\ring_portal.vert" />
+    <None Include="shaders\ring_sparks.frag" />
+    <None Include="shaders\ring_sparks.vert" />
+    <None Include="shaders\fullscreen.vert" />
+    <None Include="shaders\post_bloom_down.frag" />
+    <None Include="shaders\post_bloom_up.frag" />
+    <None Include="shaders\post_composite.frag" />
+    <None Include="shaders\post_resolve.frag" />
+    <None Include="shaders\sky.frag" />
+    <None Include="shaders\sky.vert" />
+    <None Include="shaders\sky_lut.frag" />
+    <None Include="shaders\sky_lut.vert" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\ai.h" />
+    <ClInclude Include="src\aircraft.h" />
+    <ClInclude Include="src\atmosphere.h" />
+    <ClInclude Include="src\hud.h" />
+    <ClInclude Include="src\ring_challenge.h" />
+    <ClInclude Include="src\ring_renderer.h" />
+    <ClInclude Include="src\sfx.h" />
+    <ClInclude Include="src\music.h" />
+    <ClInclude Include="src\dr_mp3.h" />
+    <ClInclude Include="src\postfx.h" />
     <ClInclude Include="src\collider.h" />
     <ClInclude Include="src\data.h" />
     <ClInclude Include="src\terrain.h" />

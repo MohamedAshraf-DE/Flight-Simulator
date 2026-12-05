@@ -42,6 +42,12 @@ constexpr RGB rgb(uint32_t hex)
 }
 
 std::vector<float> load_obj(const std::string path);
+// Like load_obj, but appends a 9th float per vertex: a material id derived from the OBJ object name
+// (see MaterialId). Used by the aircraft shader to render glass, cockpit and airframe differently.
+std::vector<float> load_obj_with_material_ids(const std::string path);
+
+// material ids written by load_obj_with_material_ids
+enum MaterialId { MAT_AIRFRAME = 0, MAT_CANOPY = 1, MAT_COCKPIT = 2, MAT_PILOT = 3 };
 std::shared_ptr<Geometry> make_cube_geometry(float size);
 std::shared_ptr<Geometry> make_plane_geometry(int x_elements, int y_elements, float size);
 
@@ -51,6 +57,9 @@ namespace gl
 
 struct Shader {
   GLuint id;
+  // cache of uniform locations: avoids a glGetUniformLocation round trip for every uniform every frame
+  std::unordered_map<std::string, GLint> locations;
+  GLint location(const std::string& name);
   Shader(const std::string& path);
   Shader(const std::string& vertShader, const std::string& fragShader);
   Shader(GLuint shader_id) : id(shader_id) {}
@@ -60,10 +69,18 @@ struct Shader {
   void uniform(const std::string& name, int value);
   void uniform(const std::string& name, float value);
   void uniform(const std::string& name, unsigned int value);
+  void uniform(const std::string& name, const glm::vec2& value);
   void uniform(const std::string& name, const glm::vec3& value);
   void uniform(const std::string& name, const glm::vec4& value);
   void uniform(const std::string& name, const glm::mat4& value);
 };
+
+// Reads a shader source file and expands `#include "file"` directives (relative to the including file).
+// Lets all shaders share one implementation of the atmosphere / lighting model (shaders/common.glsl).
+std::string load_shader_source(const std::string& path);
+
+// largest anisotropic filtering level supported by the driver (1 if unsupported)
+float max_anisotropy();
 
 struct VertexBuffer {
   GLuint id = 0;
@@ -108,6 +125,8 @@ struct TextureParams {
   GLint texture_wrap = GL_REPEAT;
   GLint texture_min_filter = GL_LINEAR_MIPMAP_LINEAR;
   GLint texture_mag_filter = GL_NEAREST;
+  bool srgb = false;         // color textures: let the GPU convert sRGB -> linear so lighting is done in linear space
+  bool anisotropic = true;   // use the maximum anisotropic filtering level for mip-mapped textures
 };
 
 struct Texture {
@@ -124,6 +143,7 @@ struct Texture {
   void set_parameteri(GLenum target, GLenum pname, GLint param);
 
   static unsigned char* load_image(const std::string path, int* width, int* height, int* channels, bool flip);
+  static void free_image(unsigned char* data);
 };
 
 struct CubemapTexture : public Texture {
@@ -141,6 +161,34 @@ struct ShadowMap {
   GLuint width, height;
 };
 
+// Global lighting / atmosphere state shared by every shader, so that the sky, the terrain and the aircraft are lit by
+// the same sun and fogged by the same atmosphere (see shaders/common.glsl for the matching GLSL side).
+struct Environment {
+  glm::vec3 sun_direction{0.0f, 1.0f, 0.0f};  // normalized, pointing towards the sun
+  glm::vec3 sun_color{1.0f};                  // sun illuminance after atmospheric transmittance (HDR)
+  glm::vec3 sky_ambient{0.3f};                // average sky radiance (hemisphere ambient)
+  glm::vec3 ground_ambient{0.05f};            // light bounced from the ground (aircraft underside)
+  float time = 0.0f;                          // seconds, for animated effects (water, clouds)
+  float fog_density = 3.0e-5f;                // haze extinction at sea level (1/m)
+  float fog_height = 1600.0f;                 // haze scale height (m)
+  float cloud_altitude = 4800.0f;             // cloud layer altitude (m)
+  float cloud_coverage = 0.45f;               // 0 = clear sky, 1 = overcast
+  glm::vec2 cloud_wind{6.0f, 2.5f};           // cloud drift (m/s)
+  GLuint sky_cubemap = 0;                     // pre-computed sky radiance (with mip-maps for rough reflections)
+  float sky_cubemap_mips = 1.0f;
+  GLuint noise_texture = 0;                   // tileable noise used for clouds and terrain detail
+  glm::vec3 exhaust_position{0.0f};           // engine glow light (world space)
+  glm::vec3 exhaust_color{0.0f};
+
+  // fixed texture units for the global textures
+  static constexpr int SHADOW_UNIT = 7;
+  static constexpr int NOISE_UNIT = 8;
+  static constexpr int SKY_UNIT = 9;
+
+  void bind_textures() const;            // bind the global textures to their fixed units
+  void apply(gl::Shader& shader) const;  // upload all environment uniforms to a (bound) shader
+};
+
 struct RenderContext {
   Camera* camera;
   Light* shadow_caster;
@@ -149,6 +197,7 @@ struct RenderContext {
   std::vector<Light*> lights;
   bool is_shadow_pass;
   glm::vec3 background_color;
+  const Environment* environment = nullptr;
 };
 
 #define OBJ3D_TRANSFORM 1U << 0U
@@ -218,9 +267,24 @@ class Camera : public Object3D
 {
  public:
   Camera(float fov, float aspect, float near, float far)
-      : m_projection(glm::perspective(fov, aspect, near, far)), m_up(0.0f, 1.0f, 0.0f), m_front(0.0f, 0.0f, 1.0f)
+      : m_projection(glm::perspective(fov, aspect, near, far)),
+        m_up(0.0f, 1.0f, 0.0f),
+        m_front(0.0f, 0.0f, 1.0f),
+        m_fov(fov),
+        m_aspect(aspect),
+        m_near(near),
+        m_far(far)
   {
   }
+
+  // rebuild the projection matrix (window resize, dynamic field of view)
+  void set_perspective(float fov, float aspect, float near, float far);
+  void set_fov(float fov) { set_perspective(fov, m_aspect, m_near, m_far); }
+  void set_aspect(float aspect) { set_perspective(m_fov, aspect, m_near, m_far); }
+  float get_fov() const { return m_fov; }
+  float get_aspect() const { return m_aspect; }
+  float get_near() const { return m_near; }
+  float get_far() const { return m_far; }
 
   Object3D::Type get_type() const override;
   glm::mat4 get_view_matrix() const;
@@ -230,6 +294,7 @@ class Camera : public Object3D
  private:
   glm::mat4 m_projection;
   glm::vec3 m_up, m_front;
+  float m_fov, m_aspect, m_near, m_far;
 };
 
 class Light : public Object3D
@@ -251,6 +316,11 @@ class Light : public Object3D
   LightType type;
   bool cast_shadow;
   glm::vec3 rgb;
+
+  // directional shadow volume: an orthographic box of half-size `shadow_extent` centered on `shadow_target`
+  // (the aircraft), so the whole shadow map resolution is spent on the object that matters.
+  glm::vec3 shadow_target{0.0f};
+  float shadow_extent = 10.0f;
 };
 
 class Geometry
@@ -260,7 +330,8 @@ class Geometry
     POS,         // pos
     POS_UV,      // pos, uv
     POS_NORM,    // pos, normal
-    POS_NORM_UV  // pos, normal, uv
+    POS_NORM_UV,     // pos, normal, uv
+    POS_NORM_UV_MAT  // pos, normal, uv, material id
   };
 
   Geometry(const std::vector<float>& vertices, const VertexLayout& layout);
@@ -370,6 +441,8 @@ class Mesh : public Object3D
   void draw_self(RenderContext& context) override;
 
  protected:
+  // binds the material (or the depth shader in the shadow pass) and uploads the per-object uniforms
+  gl::Shader* prepare(RenderContext& context);
   std::shared_ptr<Geometry> m_geometry;
   std::shared_ptr<Material> m_material;
 };
@@ -402,7 +475,7 @@ class Renderer
 {
  public:
   Renderer(unsigned int width, unsigned int height)
-      : shadow_map(new ShadowMap(1024, 1024)), m_width(width), m_height(height), background(rgb(222, 253, 255))
+      : shadow_map(new ShadowMap(2048, 2048)), m_width(width), m_height(height), background(rgb(222, 253, 255))
   {
     const std::vector<float> quad_vertices = {
         -1.0f, 1.0f,  0.0f, 0.0f, 1.0f,  // top left
@@ -425,8 +498,15 @@ class Renderer
     if (shadow_map) delete shadow_map;
   }
 
-  void render(Camera& camera, Object3D& scene);
+  // renders the scene into `target_fbo` (0 = window). The post-processing chain passes its HDR framebuffer here.
+  void render(Camera& camera, Object3D& scene, GLuint target_fbo = 0);
+  void resize(unsigned int width, unsigned int height)
+  {
+    m_width = width;
+    m_height = height;
+  }
   glm::vec3 background;
+  const Environment* environment = nullptr;
 
  private:
   unsigned int m_width, m_height;
@@ -476,7 +556,12 @@ class OrbitController
   void move_mouse(float x, float y);
 
  private:
-  float m_yaw = 0.0f;
-  float m_pitch = 0.0f;
+  // initial view: three-quarter view from behind and slightly above
+  float m_yaw = 145.0f;
+  float m_pitch = 12.0f;
+  // smoothed values actually used for the camera (mouse input is filtered to avoid jerky motion)
+  float m_smooth_yaw = 145.0f;
+  float m_smooth_pitch = 12.0f;
+  float m_smooth_radius = -1.0f;
 };
 };  // namespace gfx

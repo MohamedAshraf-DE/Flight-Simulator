@@ -21,6 +21,9 @@
     <ClCompile Include="src\gfx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\music.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="lib\imgui\imgui.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -58,9 +61,54 @@
     <None Include="shaders\billboard.vert" />
     <None Include="shaders\phong.vert" />
     <None Include="shaders\terrain.vert" />
+    <None Include="shaders\common.glsl" />
+    <None Include="shaders\exhaust.frag" />
+    <None Include="shaders\exhaust.vert" />
+    <None Include="shaders\ring.frag" />
+    <None Include="shaders\ring.vert" />
+    <None Include="shaders\ring_portal.frag" />
+    <None Include="shaders\ring_portal.vert" />
+    <None Include="shaders\ring_sparks.frag" />
+    <None Include="shaders\ring_sparks.vert" />
+    <None Include="shaders\fullscreen.vert" />
+    <None Include="shaders\post_bloom_down.frag" />
+    <None Include="shaders\post_bloom_up.frag" />
+    <None Include="shaders\post_composite.frag" />
+    <None Include="shaders\post_resolve.frag" />
+    <None Include="shaders\sky.frag" />
+    <None Include="shaders\sky.vert" />
+    <None Include="shaders\sky_lut.frag" />
+    <None Include="shaders\sky_lut.vert" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\gfx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\aircraft.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\atmosphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\hud.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ring_challenge.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ring_renderer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\sfx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\music.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\dr_mp3.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\postfx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="lib\stb_image.h">
