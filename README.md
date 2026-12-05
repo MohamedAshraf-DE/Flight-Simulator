@@ -2,6 +2,10 @@
 
 **Enhanced edition developed by [Mohamed Ashraf](https://github.com/MohamedAshraf-DE) · 2026**
 
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.0.0-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/MohamedAshraf-DE/Flight-Simulator/releases/tag/v1.0.0)
+
+**Windows x64 Portable Edition** — download the ZIP from the release page, extract all files, and run `flightsim.exe`. No Visual Studio required.
+
 ![Flight Simulator — Golden Hour Ring Challenge](docs/ring_challenge/02_hero_ring_golden_hour.png)
 
 A real-time **3D flight simulator** built with **C++ and OpenGL**, combining realistic aircraft dynamics, cinematic mountain landscapes, atmospheric lighting, and an interactive aerial checkpoint challenge.
@@ -101,7 +105,7 @@ Press **F5** to switch modes and **F6** to restart the challenge from the start 
 
 ---
 
-## 🚀 How to Run This Project
+## 🚀 How to Build from Source
 
 ### 1. Prerequisites
 
