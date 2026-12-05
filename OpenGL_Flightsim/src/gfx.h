@@ -125,8 +125,8 @@ struct TextureParams {
   GLint texture_wrap = GL_REPEAT;
   GLint texture_min_filter = GL_LINEAR_MIPMAP_LINEAR;
   GLint texture_mag_filter = GL_NEAREST;
-  bool srgb = false;         // color textures: let the GPU convert sRGB -> linear so lighting is done in linear space
-  bool anisotropic = true;   // use the maximum anisotropic filtering level for mip-mapped textures
+  bool srgb = false;        // color textures: let the GPU convert sRGB -> linear so lighting is done in linear space
+  bool anisotropic = true;  // use the maximum anisotropic filtering level for mip-mapped textures
 };
 
 struct Texture {
@@ -176,8 +176,8 @@ struct Environment {
   glm::vec2 cloud_wind{6.0f, 2.5f};           // cloud drift (m/s)
   GLuint sky_cubemap = 0;                     // pre-computed sky radiance (with mip-maps for rough reflections)
   float sky_cubemap_mips = 1.0f;
-  GLuint noise_texture = 0;                   // tileable noise used for clouds and terrain detail
-  glm::vec3 exhaust_position{0.0f};           // engine glow light (world space)
+  GLuint noise_texture = 0;          // tileable noise used for clouds and terrain detail
+  glm::vec3 exhaust_position{0.0f};  // engine glow light (world space)
   glm::vec3 exhaust_color{0.0f};
 
   // fixed texture units for the global textures
@@ -327,9 +327,9 @@ class Geometry
 {
  public:
   enum VertexLayout {
-    POS,         // pos
-    POS_UV,      // pos, uv
-    POS_NORM,    // pos, normal
+    POS,             // pos
+    POS_UV,          // pos, uv
+    POS_NORM,        // pos, normal
     POS_NORM_UV,     // pos, normal, uv
     POS_NORM_UV_MAT  // pos, normal, uv, material id
   };

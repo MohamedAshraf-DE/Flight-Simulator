@@ -97,7 +97,7 @@ Testing (Ring Challenge):
 // Debug only. 0 (default): the sim always uses the new presentation (atmospheric sky, terrain shading,
 // haze, clouds, HDR post-processing, vector HUD). 1: also builds the original presentation paths for
 // comparison: the photo skybox (V key) and switching post-processing off (B key).
-#define LEGACY_VISUALS     0
+#define LEGACY_VISUALS 0
 
 #define CLIPMAP            1
 #define SKYBOX             LEGACY_VISUALS  // original photo skybox (debug only)
@@ -148,27 +148,43 @@ Options parse_options(int argc, char** argv)
   auto next = [&](int& i) { return (i + 1 < argc) ? std::string(argv[++i]) : std::string("0"); };
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
-    if (a == "--width") o.resolution.x = std::stoi(next(i));
-    else if (a == "--height") o.resolution.y = std::stoi(next(i));
-    else if (a == "--fullscreen") o.fullscreen = true;
-    else if (a == "--vsync") o.vsync = true;
-    else if (a == "--orbit") o.orbit = true;
-    else if (a == "--no-music") o.music = false;
-    else if (a == "--challenge") o.challenge = true;
-    else if (a == "--exit-on-complete") o.exit_on_complete = true;
-    else if (a == "--capture") o.capture_dir = next(i);
-    else if (a == "--fps-limit") o.fps_limit = std::stof(next(i));
+    if (a == "--width")
+      o.resolution.x = std::stoi(next(i));
+    else if (a == "--height")
+      o.resolution.y = std::stoi(next(i));
+    else if (a == "--fullscreen")
+      o.fullscreen = true;
+    else if (a == "--vsync")
+      o.vsync = true;
+    else if (a == "--orbit")
+      o.orbit = true;
+    else if (a == "--no-music")
+      o.music = false;
+    else if (a == "--challenge")
+      o.challenge = true;
+    else if (a == "--exit-on-complete")
+      o.exit_on_complete = true;
+    else if (a == "--capture")
+      o.capture_dir = next(i);
+    else if (a == "--fps-limit")
+      o.fps_limit = std::stof(next(i));
     else if (a == "--autopilot") {
       o.autopilot = o.challenge = true;
       if (i + 1 < argc && argv[i + 1][0] != '-') o.autopilot_speed = std::stof(argv[++i]);
-    }
-    else if (a == "--msaa") o.msaa = std::stoi(next(i));
-    else if (a == "--benchmark") o.benchmark = std::stof(next(i));
-    else if (a == "--screenshot") o.screenshot = next(i);
-    else if (a == "--delay") o.screenshot_delay = std::stof(next(i));
-    else if (a == "--heading") o.heading = std::stof(next(i));
-    else if (a == "--throttle") o.throttle = std::stof(next(i));
-    else if (a == "--clouds") o.clouds = std::stof(next(i));
+    } else if (a == "--msaa")
+      o.msaa = std::stoi(next(i));
+    else if (a == "--benchmark")
+      o.benchmark = std::stof(next(i));
+    else if (a == "--screenshot")
+      o.screenshot = next(i);
+    else if (a == "--delay")
+      o.screenshot_delay = std::stof(next(i));
+    else if (a == "--heading")
+      o.heading = std::stof(next(i));
+    else if (a == "--throttle")
+      o.throttle = std::stof(next(i));
+    else if (a == "--clouds")
+      o.clouds = std::stof(next(i));
     else if (a == "--spawn") {
       o.spawn.x = std::stof(next(i));
       o.spawn.y = std::stof(next(i));
@@ -176,7 +192,8 @@ Options parse_options(int argc, char** argv)
     } else if (a == "--sun") {
       o.sun_elevation = std::stof(next(i));
       o.sun_azimuth = std::stof(next(i));
-    } else std::cout << "unknown option " << a << std::endl;
+    } else
+      std::cout << "unknown option " << a << std::endl;
   }
   return o;
 }
@@ -754,7 +771,8 @@ int main(int argc, char** argv)
               boost_started_sim = -1.0f;
               show_status(ring_challenge.enabled() ? "RING CHALLENGE  -  FLY THROUGH THE RINGS" : "FREE FLIGHT");
               std::printf("challenge: mode %s (music at %.2f s, loops %d)\n",
-                          ring_challenge.enabled() ? "RING CHALLENGE" : "FREE FLIGHT", music.position_seconds(), music.loops());
+                          ring_challenge.enabled() ? "RING CHALLENGE" : "FREE FLIGHT", music.position_seconds(),
+                          music.loops());
               break;
             case SDLK_F6:
               if (event.key.repeat) break;
@@ -812,7 +830,11 @@ int main(int argc, char** argv)
               char name[64];
               std::time_t t = std::time(nullptr);
               std::tm local{};
+#ifdef _WIN32
               localtime_s(&local, &t);
+#else
+              localtime_r(&t, &local);
+#endif
               std::strftime(name, sizeof(name), "screenshots/flightsim_%Y%m%d_%H%M%S.bmp", &local);
               pending_screenshot = name;
               break;
@@ -934,7 +956,8 @@ int main(int argc, char** argv)
     // --autopilot (testing only): the test pilot replaces the keyboard, through the same stick inputs
     if (options.autopilot && ring_challenge.enabled()) {
       challenge::Ring target;
-      if (const auto* ring = ring_challenge.active_ring()) target = *ring;
+      if (const auto* ring = ring_challenge.active_ring())
+        target = *ring;
       else {  // course complete: keep flying straight ahead
         target = ring_challenge.rings.back();
         target.center += target.normal * 20000.0f;
@@ -981,10 +1004,11 @@ int main(int argc, char** argv)
         collect_flash = 1.0f;
         effects.checkpoint();
         effects.boost();
-        std::printf("challenge: checkpoint %d / %d collected at sim %.2f s (real %.2f s), %.1f m from the centre, "
-                    "%.0f km/h, score %d\n",
-                    ev.index + 1, ring_challenge.count(), ring_challenge.time, real_time, ev.radial, speed_kmh,
-                    ring_challenge.score);
+        std::printf(
+            "challenge: checkpoint %d / %d collected at sim %.2f s (real %.2f s), %.1f m from the centre, "
+            "%.0f km/h, score %d\n",
+            ev.index + 1, ring_challenge.count(), ring_challenge.time, real_time, ev.radial, speed_kmh,
+            ring_challenge.score);
         boost_started_sim = ring_challenge.time;
         boost_started_real = real_time;
         boost_start_speed = speed_kmh;
@@ -1005,9 +1029,9 @@ int main(int argc, char** argv)
         }
       }
       if (boost_started_sim >= 0.0f && !ring_challenge.boost.active()) {
-        std::printf("challenge: boost window ended after %.3f s sim / %.3f s real (%.0f FPS), speed %.0f -> %.0f km/h\n",
-                    ring_challenge.time - boost_started_sim, real_time - boost_started_real, fps, boost_start_speed,
-                    speed_kmh);
+        std::printf(
+            "challenge: boost window ended after %.3f s sim / %.3f s real (%.0f FPS), speed %.0f -> %.0f km/h\n",
+            ring_challenge.time - boost_started_sim, real_time - boost_started_real, fps, boost_start_speed, speed_kmh);
         boost_started_sim = -1.0f;
       }
       collect_flash = std::max(0.0f, collect_flash - dt / 1.6f);
@@ -1076,7 +1100,8 @@ int main(int argc, char** argv)
     exhaust.boost = ring_challenge.boost.level;
     exhaust.set_position(player.airplane.position + player.airplane.rotation * nozzle_offset);
     exhaust.set_rotation_quat(player.airplane.rotation);
-    environment.exhaust_position = player.airplane.position + player.airplane.rotation * (nozzle_offset - glm::vec3(1.2f, 0, 0));
+    environment.exhaust_position =
+        player.airplane.position + player.airplane.rotation * (nozzle_offset - glm::vec3(1.2f, 0, 0));
     environment.exhaust_color =
         glm::vec3(1.0f, 0.45f, 0.15f) * (exhaust_throttle * 1.5f + exhaust.afterburner() * 5.0f);
 
@@ -1086,7 +1111,8 @@ int main(int argc, char** argv)
     clipmap.update_sun(environment.sun_direction);
 #endif
 
-    g_effect += (0.55f * glm::smoothstep(5.5f, 9.0f, player.airplane.get_g()) - g_effect) * (1.0f - std::exp(-dt * 3.0f));
+    g_effect +=
+        (0.55f * glm::smoothstep(5.5f, 9.0f, player.airplane.get_g()) - g_effect) * (1.0f - std::exp(-dt * 3.0f));
     postfx.settings.g_effect = g_effect;
 
     // ---- render: HDR scene -> post-processing -> window ----
@@ -1163,7 +1189,8 @@ int main(int argc, char** argv)
     if (exit_at > 0.0f && real_time >= exit_at && scheduled_shots.empty()) quit = true;
 
     if (!pending_screenshot.empty()) {
-      if (save_screenshot(pending_screenshot, screen.x, screen.y)) std::cout << "saved " << pending_screenshot << std::endl;
+      if (save_screenshot(pending_screenshot, screen.x, screen.y))
+        std::cout << "saved " << pending_screenshot << std::endl;
       show_status("SCREENSHOT SAVED");
       pending_screenshot.clear();
     }
@@ -1194,7 +1221,8 @@ int main(int argc, char** argv)
       const double target = 1.0 / options.fps_limit;
       while ((SDL_GetPerformanceCounter() - now) / frequency < target) {
         const double left = target - (SDL_GetPerformanceCounter() - now) / frequency;
-        if (left > 0.002) std::this_thread::sleep_for(std::chrono::microseconds(static_cast<long long>((left - 0.0015) * 1e6)));
+        if (left > 0.002)
+          std::this_thread::sleep_for(std::chrono::microseconds(static_cast<long long>((left - 0.0015) * 1e6)));
       }
     }
   }

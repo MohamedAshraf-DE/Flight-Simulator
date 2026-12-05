@@ -104,7 +104,8 @@ class Effects
       const int16_t sample = static_cast<int16_t>(std::clamp(v, -1.0f, 1.0f) * 32767.0f);
       for (int c = 0; c < m_channels; c++) s.pcm[static_cast<size_t>(i) * m_channels + c] = sample;
     }
-    s.chunk = Mix_QuickLoad_RAW(reinterpret_cast<Uint8*>(s.pcm.data()), static_cast<Uint32>(s.pcm.size() * sizeof(int16_t)));
+    s.chunk =
+        Mix_QuickLoad_RAW(reinterpret_cast<Uint8*>(s.pcm.data()), static_cast<Uint32>(s.pcm.size() * sizeof(int16_t)));
     if (s.chunk) Mix_VolumeChunk(s.chunk, volume);
   }
 

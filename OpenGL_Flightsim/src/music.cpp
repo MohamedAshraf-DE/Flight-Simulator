@@ -10,7 +10,8 @@
 #define DR_MP3_IMPLEMENTATION
 #include "dr_mp3.h"
 
-namespace music {
+namespace music
+{
 
 struct Player::Decoder {
   drmp3 mp3{};
@@ -20,7 +21,8 @@ struct Player::Decoder {
 Player::Player() = default;
 Player::~Player() { shutdown(); }
 
-namespace {
+namespace
+{
 
 bool file_exists(const std::string& path)
 {
@@ -97,10 +99,11 @@ bool Player::start(const std::string& relative_path)
   Uint16 format = 0;
   Mix_QuerySpec(&device_rate, &format, &device_channels);
   const SDL_version* mixer = Mix_Linked_Version();
-  std::printf("music: playing '%s' (MP3 %d Hz %d ch, %.2f s) via SDL2_mixer %d.%d.%d, %d%% volume, %.0f s fade-in, "
-              "looping\n",
-              path.c_str(), m_rate, m_channels, length_seconds(), mixer->major, mixer->minor, mixer->patch, m_volume,
-              fade_in_seconds);
+  std::printf(
+      "music: playing '%s' (MP3 %d Hz %d ch, %.2f s) via SDL2_mixer %d.%d.%d, %d%% volume, %.0f s fade-in, "
+      "looping\n",
+      path.c_str(), m_rate, m_channels, length_seconds(), mixer->major, mixer->minor, mixer->patch, m_volume,
+      fade_in_seconds);
   std::fflush(stdout);
   return true;
 }
@@ -146,8 +149,10 @@ void Player::mix(int16_t* out, int frames)
   const float ramp = 1.0f / (0.03f * m_rate);
   const uint64_t fade_frames = static_cast<uint64_t>(fade_in_seconds * m_rate);
   for (int i = 0; i < frames; i++) {
-    if (m_gain < target) m_gain = std::min(m_gain + ramp, target);
-    else if (m_gain > target) m_gain = std::max(m_gain - ramp, target);
+    if (m_gain < target)
+      m_gain = std::min(m_gain + ramp, target);
+    else if (m_gain > target)
+      m_gain = std::max(m_gain - ramp, target);
     float fade = 1.0f;
     if (m_frames_played < fade_frames) {
       const float t = static_cast<float>(m_frames_played) / fade_frames;
@@ -168,8 +173,8 @@ void Player::update()
   const int loops = m_loops.load();
   if (loops != m_reported_loops) {
     m_reported_loops = loops;
-    std::printf("music: loop %d, restarted from the beginning of the trimmed track (now at %.2f s of %.2f s)\n",
-                loops, position_seconds(), length_seconds());
+    std::printf("music: loop %d, restarted from the beginning of the trimmed track (now at %.2f s of %.2f s)\n", loops,
+                position_seconds(), length_seconds());
     std::fflush(stdout);
   }
 }
@@ -198,9 +203,12 @@ void Player::change_volume(int delta_percent)
 
 const char* Player::status() const
 {
-  if (!m_playing) std::snprintf(m_status, sizeof(m_status), "MUSIC UNAVAILABLE");
-  else if (m_muted) std::snprintf(m_status, sizeof(m_status), "MUSIC MUTED");
-  else std::snprintf(m_status, sizeof(m_status), "MUSIC VOLUME %d%%", m_volume);
+  if (!m_playing)
+    std::snprintf(m_status, sizeof(m_status), "MUSIC UNAVAILABLE");
+  else if (m_muted)
+    std::snprintf(m_status, sizeof(m_status), "MUSIC MUTED");
+  else
+    std::snprintf(m_status, sizeof(m_status), "MUSIC VOLUME %d%%", m_volume);
   return m_status;
 }
 

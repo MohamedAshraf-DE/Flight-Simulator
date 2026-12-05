@@ -72,6 +72,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros">
     <!-- SDL2_mixer (background music) from vcpkg; override with /p:VcpkgInstalledBin=... /p:VcpkgInstalledLib=... -->
+    <VcpkgInstalledInclude Condition="'$(VcpkgInstalledInclude)'==''">C:\vcpkg\installed\x64-windows\include</VcpkgInstalledInclude>
     <VcpkgInstalledBin Condition="'$(VcpkgInstalledBin)'==''">C:\vcpkg\installed\x64-windows\bin</VcpkgInstalledBin>
     <VcpkgInstalledLib Condition="'$(VcpkgInstalledLib)'==''">C:\vcpkg\installed\x64-windows\lib</VcpkgInstalledLib>
   </PropertyGroup>
@@ -131,7 +132,7 @@ xcopy /y /i /s $(ProjectDir)shaders  $(OutDir)shaders</Command>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;GLM_ENABLE_EXPERIMENTAL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>C:\vcpkg\installed\x64-windows\include\SDL2;$(ProjectDir)..\lib\glew-2.2.0\include;$(ProjectDir)..\lib\SDL2-2.26.4\include;$(ProjectDir)..\lib\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(VcpkgInstalledInclude)\SDL2;$(VcpkgInstalledInclude);$(ProjectDir)..\lib\glew-2.2.0\include;$(ProjectDir)..\lib\SDL2-2.26.4\include;$(ProjectDir)..\lib\glm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <DebugInformationFormat>None</DebugInformationFormat>
     </ClCompile>
@@ -147,7 +148,7 @@ xcopy /y /i /s $(ProjectDir)shaders  $(OutDir)shaders</Command>
       <Command>xcopy /y /i /s "$(ProjectDir)assets" "$(OutDir)assets"
 xcopy /y /i /s "$(ProjectDir)shaders" "$(OutDir)shaders"
 if not exist "$(ProjectDir)assets\music\background.mp3" echo warning: assets\music\background.mp3 is missing, the simulator will run without music
-for %%f in (SDL2.dll SDL2_mixer.dll vorbisfile.dll vorbis.dll ogg.dll wavpackdll.dll) do if exist "$(VcpkgInstalledBin)\%%f" xcopy /y /d "$(VcpkgInstalledBin)\%%f" "$(OutDir)" &gt;nul
+for %%f in (glew32.dll SDL2.dll SDL2_mixer.dll vorbisfile.dll vorbis.dll ogg.dll wavpackdll.dll) do if exist "$(VcpkgInstalledBin)\%%f" xcopy /y /d "$(VcpkgInstalledBin)\%%f" "$(OutDir)" &gt;nul
 exit /b 0</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

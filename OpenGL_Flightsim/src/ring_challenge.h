@@ -43,14 +43,14 @@ constexpr float RING_SCALE = 80.0f;              // world size (m) of the unit r
 constexpr float OPENING_RADIUS = 0.82f;          // usable opening, in ring units (inside the glowing core) -> 65.6 m
 constexpr float MIN_TERRAIN_CLEARANCE = 300.0f;  // lowest point of a ring frame above the highest terrain nearby (m)
 
-constexpr float BOOST_DURATION = 3.0f;           // seconds of simulation time at full strength
-constexpr float BOOST_THRUST_FRACTION = 0.20f;   // extra thrust as a fraction of the engine's rated thrust
-constexpr float BOOST_RAMP_UP = 6.0f;            // 1/s, exponential approach rates (frame-rate independent)
+constexpr float BOOST_DURATION = 3.0f;          // seconds of simulation time at full strength
+constexpr float BOOST_THRUST_FRACTION = 0.20f;  // extra thrust as a fraction of the engine's rated thrust
+constexpr float BOOST_RAMP_UP = 6.0f;           // 1/s, exponential approach rates (frame-rate independent)
 constexpr float BOOST_RAMP_DOWN = 4.0f;
 constexpr float BOOST_FADE_START_KMH = 1100.0f;  // safe operating limit: the boost fades out between these speeds
 constexpr float BOOST_FADE_END_KMH = 1250.0f;
 
-constexpr float COLLECT_EFFECT_SECONDS = 0.9f;   // ring "collected" animation
+constexpr float COLLECT_EFFECT_SECONDS = 0.9f;  // ring "collected" animation
 
 // ------------------------------------------------------------------------------------------------- course -----------
 struct Ring {
@@ -58,7 +58,7 @@ struct Ring {
   glm::vec3 normal{0.0f, 0.0f, 1.0f};  // expected direction of flight through the ring
   glm::vec3 right{1.0f, 0.0f, 0.0f};   // ring plane basis (right, up, normal) is orthonormal
   glm::vec3 up{0.0f, 1.0f, 0.0f};
-  float scale = RING_SCALE;            // model scale (m per ring unit)
+  float scale = RING_SCALE;  // model scale (m per ring unit)
   float opening_radius() const { return OPENING_RADIUS * scale; }
 
   // model matrix of the unit ring: M = T(center) * R(right, up, normal) * S(scale)
@@ -118,15 +118,18 @@ inline std::vector<Ring> make_course(const std::function<float(glm::vec2)>& terr
       float highest = -1e9f;
       for (int a = -4; a <= 4; a++)
         for (int b = -4; b <= 4; b++)
-          highest = std::max(highest, terrain_height({ring.center.x + reach * a / 4.0f, ring.center.z + reach * b / 4.0f}));
+          highest =
+              std::max(highest, terrain_height({ring.center.x + reach * a / 4.0f, ring.center.z + reach * b / 4.0f}));
       const float bottom = ring.center.y - 1.1f * ring.scale;  // lowest point of the frame
       const float lift = std::max(0.0f, highest + MIN_TERRAIN_CLEARANCE - bottom);
       ring.center.y += lift;
       if (log)
-        std::printf("challenge: ring %2zu at (%6.0f, %5.0f, %6.0f)  heading %5.1f  terrain max %5.0f m  frame clearance %5.0f m%s\n",
-                    i, ring.center.x, ring.center.y, ring.center.z,
-                    std::fmod(glm::degrees(std::atan2(ring.normal.x, -ring.normal.z)) + 360.0f, 360.0f), highest,
-                    bottom + lift - highest, lift > 0.0f ? "  (lifted)" : "");
+        std::printf(
+            "challenge: ring %2zu at (%6.0f, %5.0f, %6.0f)  heading %5.1f  terrain max %5.0f m  frame clearance %5.0f "
+            "m%s\n",
+            i, ring.center.x, ring.center.y, ring.center.z,
+            std::fmod(glm::degrees(std::atan2(ring.normal.x, -ring.normal.z)) + 360.0f, 360.0f), highest,
+            bottom + lift - highest, lift > 0.0f ? "  (lifted)" : "");
     }
     rings.push_back(ring);
   }
@@ -190,8 +193,8 @@ struct Boost {
 // physics are bit-for-bit unchanged; while boosting it adds level x 20 % of the main engine's rated thrust along the
 // aircraft's longitudinal axis, through the same rigid body integration as the main engine (no velocity changes).
 struct BoostEngine : public Engine {
-  float rated_thrust;      // main engine thrust (N)
-  float level = 0.0f;      // set every frame from Boost::level
+  float rated_thrust;       // main engine thrust (N)
+  float level = 0.0f;       // set every frame from Boost::level
   float last_force = 0.0f;  // for display / tests
 
   explicit BoostEngine(float main_engine_thrust) : rated_thrust(main_engine_thrust) {}
@@ -221,9 +224,9 @@ class Challenge
   std::vector<float> collected_at;  // simulation time when each ring was collected, < 0 = not yet
   int active = 0;                   // index of the next ring to fly through (== rings.size() when complete)
   int score = 0;
-  float time = 0.0f;                // simulation time (s), advances while not paused
+  float time = 0.0f;  // simulation time (s), advances while not paused
   float started_at = 0.0f, completed_at = -1.0f;
-  int missed_plane_crossings = 0;   // crossings of the active ring's plane outside the opening (diagnostics)
+  int missed_plane_crossings = 0;  // crossings of the active ring's plane outside the opening (diagnostics)
   Boost boost;
 
   void build(const std::function<float(glm::vec2)>& terrain_height, bool log = false)
@@ -306,10 +309,11 @@ inline StickInput autopilot(const Airplane& rb, const Ring& ring, float target_s
   const glm::vec3 to_center = ring.center - rb.position;
   const float along = glm::dot(to_center, ring.normal);
   const glm::vec3 aim = ring.center - ring.normal * glm::clamp(along * 0.35f, 0.0f, 600.0f);
-  const glm::vec3 dir = glm::normalize(rb.inverse_transform_direction(aim - rb.position));  // body: x fwd, y up, z right
+  const glm::vec3 dir =
+      glm::normalize(rb.inverse_transform_direction(aim - rb.position));  // body: x fwd, y up, z right
 
   const float off_axis = glm::degrees(std::acos(glm::clamp(dir.x, -1.0f, 1.0f)));  // angle between nose and target
-  const float vertical = std::atan2(dir.y, dir.x);                                  // + = target above the nose
+  const float vertical = std::atan2(dir.y, dir.x);                                 // + = target above the nose
 
   // roll: put the target into the lift plane (straight "above" the canopy) when it is clearly off the nose,
   // otherwise level the wings; bank limited to 45 degrees. Positive aileron / roll rate = rolling right.
@@ -322,7 +326,8 @@ inline StickInput autopilot(const Airplane& rb, const Ring& ring, float target_s
   in.aileron = glm::clamp(1.5f * (bank_target - bank) - 0.5f * roll_rate, -1.0f, 1.0f);
 
   // pitch: pull the target towards the nose (+ a little extra to hold altitude in a bank)
-  in.elevator = glm::clamp(glm::degrees(vertical) * 0.15f + 0.1f * (1.0f - std::cos(bank)), -0.3f, 1.0f);  // gentle push-overs
+  in.elevator =
+      glm::clamp(glm::degrees(vertical) * 0.15f + 0.1f * (1.0f - std::cos(bank)), -0.3f, 1.0f);  // gentle push-overs
 
   const float speed_kmh = phi::units::kilometer_per_hour(rb.get_speed());
   in.throttle = glm::clamp(0.55f + (target_speed_kmh - speed_kmh) * 0.01f, 0.0f, 1.0f);

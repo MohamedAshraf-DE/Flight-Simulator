@@ -77,15 +77,15 @@ inline Fonts build_fonts(float window_height)
 struct ChallengeInfo {
   bool enabled = false, complete = false;
   int collected = 0, count = 0, score = 0;
-  float distance = 0.0f;           // m to the active ring
-  glm::vec3 target{0.0f};          // active ring centre
-  float target_radius = 0.0f;      // m
+  float distance = 0.0f;       // m to the active ring
+  glm::vec3 target{0.0f};      // active ring centre
+  float target_radius = 0.0f;  // m
   bool boost_active = false;
-  float boost_level = 0.0f;        // 0..1 smoothed thrust level
-  float boost_remaining = 0.0f;    // 0..1 of the boost window
-  float collect_flash = 0.0f;      // 1 -> 0 after a ring is collected
-  float complete_seconds = 0.0f;   // time since completion
-  float course_seconds = 0.0f;     // time from start to completion
+  float boost_level = 0.0f;       // 0..1 smoothed thrust level
+  float boost_remaining = 0.0f;   // 0..1 of the boost window
+  float collect_flash = 0.0f;     // 1 -> 0 after a ring is collected
+  float complete_seconds = 0.0f;  // time since completion
+  float course_seconds = 0.0f;    // time from start to completion
 };
 
 struct Data {
@@ -293,11 +293,16 @@ class Renderer
         int h = ((deg % 360) + 360) % 360;
         char buf[8];
         const char* label = buf;
-        if (h == 0) label = "N";
-        else if (h == 90) label = "E";
-        else if (h == 180) label = "S";
-        else if (h == 270) label = "W";
-        else std::snprintf(buf, sizeof(buf), "%02d", h / 10);
+        if (h == 0)
+          label = "N";
+        else if (h == 90)
+          label = "E";
+        else if (h == 180)
+          label = "S";
+        else if (h == 270)
+          label = "W";
+        else
+          std::snprintf(buf, sizeof(buf), "%02d", h / 10);
         text(m_fonts.small, ImVec2(x, y - px(26.0f)), label, c, 0.5f);
       }
     }
@@ -432,8 +437,7 @@ class Renderer
 
     if (d.paused) text(m_fonts.large, ImVec2(m_center.x, m_center.y - px(120.0f)), "PAUSED", warning, 0.5f);
     if (d.status && d.status_alpha > 0.0f)
-      text(m_fonts.medium, ImVec2(m_center.x, m_size.y - px(60.0f)), d.status, with_alpha(color, d.status_alpha),
-           0.5f);
+      text(m_fonts.medium, ImVec2(m_center.x, m_size.y - px(60.0f)), d.status, with_alpha(color, d.status_alpha), 0.5f);
   }
 
   // ------------------------------------------------------------------------------------------ ring challenge ------
@@ -453,8 +457,10 @@ class Renderer
     std::snprintf(buf, sizeof(buf), "SCORE  %d", c.score);
     text(m_fonts.large, ImVec2(x, y + px(60.0f)), buf, color);
     if (!c.complete) {
-      if (c.distance >= 1000.0f) std::snprintf(buf, sizeof(buf), "NEXT  %.1f km", c.distance / 1000.0f);
-      else std::snprintf(buf, sizeof(buf), "NEXT  %.0f m", c.distance);
+      if (c.distance >= 1000.0f)
+        std::snprintf(buf, sizeof(buf), "NEXT  %.1f km", c.distance / 1000.0f);
+      else
+        std::snprintf(buf, sizeof(buf), "NEXT  %.0f m", c.distance);
       text(m_fonts.small, ImVec2(x, y + px(92.0f)), buf, with_alpha(color, 0.9f));
       target_indicator(d);
     }
@@ -488,8 +494,10 @@ class Renderer
     const ChallengeInfo& c = d.challenge;
     const glm::vec4 clip = d.view_projection * glm::vec4(c.target, 1.0f);
     char buf[32];
-    if (c.distance >= 1000.0f) std::snprintf(buf, sizeof(buf), "%.1f km", c.distance / 1000.0f);
-    else std::snprintf(buf, sizeof(buf), "%.0f m", c.distance);
+    if (c.distance >= 1000.0f)
+      std::snprintf(buf, sizeof(buf), "%.1f km", c.distance / 1000.0f);
+    else
+      std::snprintf(buf, sizeof(buf), "%.0f m", c.distance);
 
     const bool in_front = clip.w > 1.0f;
     const glm::vec2 ndc = in_front ? glm::vec2(clip) / clip.w : glm::vec2(0.0f);
@@ -550,15 +558,24 @@ class Renderer
   void help()
   {
     static const char* lines[][2] = {
-        {"W / S  (Up / Down)", "Pitch"},     {"A / D  (Left / Right)", "Roll"},
-        {"Q / E", "Yaw"},                    {"J / K", "Throttle - / +"},
-        {"N / M", "Trim - / +"},             {"P", "Pause"},
-        {"O", "Toggle orbit camera"},        {"Mouse / wheel", "Orbit / zoom"},
-        {"I", "Wireframe terrain"},          {"F11  /  Alt+Enter", "Fullscreen"},
-        {"H", "Toggle HUD"},                 {"C", "Cycle cloud cover"},
-        {"[  /  ]", "Sun lower / higher"},   {"F12", "Screenshot"},
-        {"F2", "Music mute / unmute"},       {"F3  /  F4", "Music volume - / +"},
-        {"F5", "Free Flight / Ring Challenge"}, {"F6", "Restart Ring Challenge"},
+        {"W / S  (Up / Down)", "Pitch"},
+        {"A / D  (Left / Right)", "Roll"},
+        {"Q / E", "Yaw"},
+        {"J / K", "Throttle - / +"},
+        {"N / M", "Trim - / +"},
+        {"P", "Pause"},
+        {"O", "Toggle orbit camera"},
+        {"Mouse / wheel", "Orbit / zoom"},
+        {"I", "Wireframe terrain"},
+        {"F11  /  Alt+Enter", "Fullscreen"},
+        {"H", "Toggle HUD"},
+        {"C", "Cycle cloud cover"},
+        {"[  /  ]", "Sun lower / higher"},
+        {"F12", "Screenshot"},
+        {"F2", "Music mute / unmute"},
+        {"F3  /  F4", "Music volume - / +"},
+        {"F5", "Free Flight / Ring Challenge"},
+        {"F6", "Restart Ring Challenge"},
         {"Esc", "Quit"},
     };
     const int n = sizeof(lines) / sizeof(lines[0]);

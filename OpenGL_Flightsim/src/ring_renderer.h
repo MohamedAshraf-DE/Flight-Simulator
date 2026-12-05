@@ -9,7 +9,8 @@
 //      * segmented mechanical frame: 24 dark gun-metal blocks with outer teeth and glowing amber seams between them
 //      * mint triangle markers and small mint indicator lights on the frame (active ring only)
 //      * the energy core: a real torus (major radius 0.86) plus a thin white-hot inner torus line, emissive HDR
-//   2. portal pass (shaders/ring_portal.*, premultiplied alpha, back to front): a flat disc with an animated spiral + concentric energy bands
+//   2. portal pass (shaders/ring_portal.*, premultiplied alpha, back to front): a flat disc with an animated spiral +
+//   concentric energy bands
 //      that fades towards the centre (clear fly-through opening) and a soft halo that complements the bloom
 //   3. sparks (shaders/ring_sparks.*, additive points): stateless particles orbiting the active ring, and a burst
 //      when a ring is collected
@@ -213,8 +214,10 @@ class RingRenderer : public gfx::Object3D
     const glm::vec3 dz0(0, 0, z0), dz1(0, 0, z1);
     const float s = z1 > z0 ? 1.0f : -1.0f;
     const float part = MARKER;
-    if (s > 0) b.tri(tip + dz1, l + dz1, r + dz1, {0, 0, 1}, part, a);
-    else b.tri(tip + dz1, r + dz1, l + dz1, {0, 0, -1}, part, a);
+    if (s > 0)
+      b.tri(tip + dz1, l + dz1, r + dz1, {0, 0, 1}, part, a);
+    else
+      b.tri(tip + dz1, r + dz1, l + dz1, {0, 0, -1}, part, a);
     auto wall = [&](glm::vec3 p, glm::vec3 q) {
       glm::vec3 n = glm::normalize(glm::cross(q - p, glm::vec3(0, 0, 1))) * s;
       b.quad(p + dz0, q + dz0, q + dz1, p + dz1, n, part, a);
@@ -246,7 +249,7 @@ class RingRenderer : public gfx::Object3D
     const float step = 2.0f * gfx::PI / segments, gap = glm::radians(1.6f);
     for (int i = 0; i < segments; i++) {
       const float a0 = i * step + gap, a1 = (i + 1) * step - gap, mid = (i + 0.5f) * step;
-      arc_block(b, a0, a1, 0.93f, 1.06f, 0.07f, FRAME);                                 // main block
+      arc_block(b, a0, a1, 0.93f, 1.06f, 0.07f, FRAME);                                                // main block
       arc_block(b, a0 + glm::radians(1.2f), a1 - glm::radians(1.2f), 0.905f, 0.93f, 0.05f, FRAME, 3);  // inner lip
       if (i % 2 == 0) arc_block(b, mid - glm::radians(3.0f), mid + glm::radians(3.0f), 1.06f, 1.13f, 0.045f, FRAME, 2);
       arc_block(b, i * step - glm::radians(0.9f), i * step + glm::radians(0.9f), 0.95f, 1.04f, 0.035f, SEAM_LIGHT, 1);

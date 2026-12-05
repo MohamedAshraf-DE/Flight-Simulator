@@ -18,7 +18,8 @@
 #include <cstdint>
 #include <string>
 
-namespace music {
+namespace music
+{
 
 class Player
 {
@@ -46,9 +47,9 @@ class Player
   int loops() const { return m_loops.load(); }
   void seek(double seconds);  // jump within the trimmed track (applied by the audio thread)
 
-  void toggle_mute();                       // F2
-  void change_volume(int delta_percent);    // F3 / F4, clamped to 0..100; also unmutes
-  const char* status() const;               // short on-screen message for the last change
+  void toggle_mute();                     // F2
+  void change_volume(int delta_percent);  // F3 / F4, clamped to 0..100; also unmutes
+  const char* status() const;             // short on-screen message for the last change
 
   void shutdown();
 
@@ -68,8 +69,8 @@ class Player
   std::atomic<uint64_t> m_cursor{0};  // current frame in the file
   std::atomic<int> m_loops{0};
   std::atomic<int64_t> m_seek_request{-1};  // frame index, -1 = none
-  float m_gain = 0.0f;           // audio thread only: smoothed gain
-  uint64_t m_frames_played = 0;  // audio thread only: for the fade-in
+  float m_gain = 0.0f;                      // audio thread only: smoothed gain
+  uint64_t m_frames_played = 0;             // audio thread only: for the fade-in
 
   void apply_volume();
   void mix(int16_t* out, int frames);  // audio thread

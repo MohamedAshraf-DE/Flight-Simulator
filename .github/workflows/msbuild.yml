@@ -1,35 +1,45 @@
 name: MSBuild
-
 on: [push, pull_request]
-
-env:
-  SOLUTION_FILE_PATH: .
-  BUILD_CONFIGURATION: Release
-
 permissions:
   contents: read
-
 jobs:
   build:
-    runs-on: windows-latest
-
+    runs-on: windows-2025-vs2026
     steps:
-    - uses: actions/checkout@v3
-
-    - name: Add MSBuild to PATH
-      uses: microsoft/setup-msbuild@v1.0.2
-
-    - name: Build
-      working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: |
-        .\tools\dependencies.bat
-        msbuild /m /p:Configuration=${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_FILE_PATH}}
-
-    - uses: actions/upload-artifact@v3
-      with:
-        name: flightsim
-        path: |
-          ${{runner.workspace}}/OpenGL_Flightsim/x64/Release/*
-
-
-
+      - uses: actions/checkout@v4
+      - name: Install x64 dependencies
+        shell: pwsh
+        run: |
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $root) { $root = 'C:\vcpkg' }
+          & "$root\vcpkg.exe" install sdl2:x64-windows glew:x64-windows glm:x64-windows sdl2-mixer:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg dependency install failed" }
+          & "$root\vcpkg.exe" integrate install
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg integration failed" }
+          "FLIGHT_VCPKG=$root" >> $env:GITHUB_ENV
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          if (-not $msbuild) { throw "MSBuild not found" }
+          $installed = Join-Path $env:FLIGHT_VCPKG 'installed\x64-windows'
+          & $msbuild OpenGL_Flightsim.sln /m /p:Configuration=Release /p:Platform=x64 "/p:VcpkgInstalledInclude=$installed\include" "/p:VcpkgInstalledBin=$installed\bin" "/p:VcpkgInstalledLib=$installed\lib"
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed" }
+          if (-not (Test-Path 'x64\Release\flightsim.exe')) { throw "Executable missing" }
+      - name: Run ring challenge tests
+        shell: pwsh
+        run: |
+          $env:VCPKG_INCLUDE = Join-Path $env:FLIGHT_VCPKG 'installed\x64-windows\include'
+          cmd /c OpenGL_Flightsim\tests\run_tests.bat
+          if ($LASTEXITCODE -ne 0) { throw "Ring challenge tests failed" }
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: flightsim-windows-x64
+          if-no-files-found: error
+          path: |
+            x64/Release/flightsim.exe
+            x64/Release/*.dll
+            x64/Release/assets/
+            x64/Release/shaders/

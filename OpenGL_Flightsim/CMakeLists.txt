@@ -1,12 +1,14 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 
 project(OpenGL_Flightsim)
 
 set(CMAKE_CXX_STANDARD 20)
 
 find_package(GLEW REQUIRED)
-find_package(SDL2 REQUIRED)
-find_package(SDL2_mixer REQUIRED)  # background music
+find_package(SDL2 CONFIG REQUIRED)
+find_package(SDL2_mixer CONFIG REQUIRED)  # background music
+find_package(glm CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
 
 add_executable(flightsim
     # Source files
@@ -57,16 +59,15 @@ if(WIN32)
     target_include_directories(flightsim PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 
-target_include_directories(flightsim PUBLIC
-    ${SDL2_INCLUDE_DIRS}
-)
+target_compile_definitions(flightsim PRIVATE GLM_ENABLE_EXPERIMENTAL)
 
-target_link_libraries(flightsim
-    SDL2
-    $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer>
-    GLEW
-    GL
-    GLU
+target_link_libraries(flightsim PRIVATE
+    SDL2::SDL2
+    SDL2_mixer::SDL2_mixer
+    glm::glm
+    GLEW::GLEW
+    OpenGL::GL
+    OpenGL::GLU
 )
 
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/assets DESTINATION ${CMAKE_CURRENT_BINARY_DIR})

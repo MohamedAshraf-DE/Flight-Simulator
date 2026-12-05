@@ -242,7 +242,9 @@ class Clipmap : public gfx::Object3D
   Clipmap(int levels = 16, int segments = 32, float segment_size = 2.0f)
       : shader("shaders/terrain"),
         terrain(PATH + "texture.png", color_params),
-        detail(std::ifstream(DETAIL_PATH + "texture.png").good() ? new gfx::gl::Texture(DETAIL_PATH + "texture.png", detail_params) : nullptr),
+        detail(std::ifstream(DETAIL_PATH + "texture.png").good()
+                   ? new gfx::gl::Texture(DETAIL_PATH + "texture.png", detail_params)
+                   : nullptr),
         levels(levels),
         segments(segments),
         segment_size(segment_size),
@@ -261,8 +263,7 @@ class Clipmap : public gfx::Object3D
       heights.data.assign(4, 0.0f);
     }
     texel_size = terrain_size / static_cast<float>(heights.width);
-    height_texture =
-        make_texture_2d(GL_R32F, heights.width, heights.height, GL_RED, GL_FLOAT, heights.data.data());
+    height_texture = make_texture_2d(GL_R32F, heights.width, heights.height, GL_RED, GL_FLOAT, heights.data.data());
     build_surface_texture();
   }
 
@@ -295,7 +296,7 @@ class Clipmap : public gfx::Object3D
     if (horizontal > 1e-4f && sun_direction.y > 0.0f) {
       dir /= horizontal;
       const float rise = sun_direction.y / horizontal * texel_size;  // metres per texel step
-      const float penumbra = 0.05f;                                   // radians
+      const float penumbra = 0.05f;                                  // radians
 
       auto worker = [&](int y_begin, int y_end) {
         for (int y = y_begin; y < y_end; y++) {
@@ -476,7 +477,7 @@ class Clipmap : public gfx::Object3D
 
  private:
   gfx::gl::Shader shader;
-  gfx::gl::Texture terrain;  // satellite colour
+  gfx::gl::Texture terrain;                  // satellite colour
   std::unique_ptr<gfx::gl::Texture> detail;  // higher zoom satellite tile (part of the map only)
 
   HeightField heights;
@@ -484,7 +485,7 @@ class Clipmap : public gfx::Object3D
   GLuint surface_texture = 0;  // RGBA16F: normal.x, normal.z, ambient occlusion, water mask
   GLuint shadow_texture = 0;   // R8: sun visibility
   glm::vec3 shadow_sun{0.0f};
-  float texel_size = 1.0f;     // metres per height texel
+  float texel_size = 1.0f;  // metres per height texel
 
   Block tile;
   Block center;

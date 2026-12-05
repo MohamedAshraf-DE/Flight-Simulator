@@ -193,8 +193,8 @@ class Sky : public gfx::Object3D
       env.sun_color = SUN_INTENSITY * sun_transmittance(std::min(altitude, 3000.0f) * 0.5f, env.sun_direction);
       // radiance of the lit ground (average albedo of the terrain texture, roughly)
       const glm::vec3 ground_albedo(0.09f, 0.10f, 0.07f);
-      env.ground_ambient = ground_albedo / gfx::PI *
-                           (env.sun_color * std::max(env.sun_direction.y, 0.0f) + env.sky_ambient * gfx::PI);
+      env.ground_ambient =
+          ground_albedo / gfx::PI * (env.sun_color * std::max(env.sun_direction.y, 0.0f) + env.sky_ambient * gfx::PI);
     }
 
     env.sky_cubemap = m_cubemap;

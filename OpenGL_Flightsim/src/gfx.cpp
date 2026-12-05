@@ -59,8 +59,7 @@ float max_anisotropy()
   return value;
 }
 
-Shader::Shader(const std::string& path)
-    : Shader(load_shader_source(path + ".vert"), load_shader_source(path + ".frag"))
+Shader::Shader(const std::string& path) : Shader(load_shader_source(path + ".vert"), load_shader_source(path + ".frag"))
 {
 }
 

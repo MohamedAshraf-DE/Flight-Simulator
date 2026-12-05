@@ -1,14 +1,17 @@
 name: clang-format check
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   formatting-check:
     name: Formatting Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v3
-    - name: Run clang-format style check.
-      uses: jidicula/clang-format-action@v4.10.2
-      with:
-        clang-format-version: '13'
-        check-path: 'OpenGL_Flightsim/src'
-        fallback-style: 'Google'
+      - uses: actions/checkout@v4
+      - name: Install clang-format 13
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-format-env"
+          "$RUNNER_TEMP/clang-format-env/bin/python" -m pip install clang-format==13.0.1
+      - name: Check first-party C++ formatting
+        run: |
+          find OpenGL_Flightsim/src -type f \( -name '*.cpp' -o -name '*.h' \) ! -name dr_mp3.h -print0 | xargs -0 "$RUNNER_TEMP/clang-format-env/bin/clang-format" --dry-run --Werror
