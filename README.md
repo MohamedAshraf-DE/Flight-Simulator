@@ -1,10 +1,12 @@
 # ✈️ Flight Simulator | Cinematic Flight & Ring Challenge
 
+**Enhanced edition developed by [Mohamed Ashraf](https://github.com/MohamedAshraf-DE) · 2026**
+
 ![Flight Simulator — Golden Hour Ring Challenge](docs/ring_challenge/02_hero_ring_golden_hour.png)
 
 A real-time **3D flight simulator** built with **C++ and OpenGL**, combining realistic aircraft dynamics, cinematic mountain landscapes, atmospheric lighting, and an interactive aerial checkpoint challenge.
 
-This project extends an existing open-source flight simulation into a visually immersive, interactive **Computer Graphics** experience — where rendering, mathematics, physics, and gameplay come together.
+Developed by **Mohamed Ashraf** as a Computer Graphics project, this enhanced edition brings cinematic rendering, a redesigned HUD, interactive checkpoint gameplay, and audio to an open-source flight simulation foundation.
 
 ---
 
@@ -223,10 +225,10 @@ Performance varies by hardware. The full-course test used an automated test pilo
 
 ---
 
-## 📄 Credits & License
+## 📄 License & Attribution
 
-This project is an enhanced, AI-assisted development of [OpenGL_Flightsim](https://github.com/gue-ni/OpenGL_Flightsim), originally created by **Jakob Maier**. The original flight simulation foundation is retained, with cinematic rendering, audio and checkpoint gameplay enhancements in this repository.
+**Enhanced edition (2026): Mohamed Ashraf** — cinematic graphics, HUD, audio and ring challenge development, with AI-assisted implementation.
 
-Read the original [flight simulation technical article](https://www.jakobmaier.at/posts/flight-simulation/).
+The simulation foundation is based on [OpenGL_Flightsim](https://github.com/gue-ni/OpenGL_Flightsim) by Jakob Maier (2023).
 
-Distributed under the [MIT License](LICENSE), retaining the original copyright notice. Third-party assets and libraries remain subject to their respective terms.
+Distributed under the [MIT License](LICENSE), with copyright notices for the original code and the new modifications. Third-party assets and libraries remain subject to their respective terms.
