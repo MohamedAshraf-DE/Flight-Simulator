@@ -50,6 +50,13 @@ add_executable(flightsim
     lib/imgui/imstb_truetype.h
 )
 
+# Windows executable icon (no effect on other platforms)
+if(WIN32)
+    enable_language(RC)
+    target_sources(flightsim PRIVATE flight.rc)
+    target_include_directories(flightsim PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
 target_include_directories(flightsim PUBLIC
     ${SDL2_INCLUDE_DIRS}
 )

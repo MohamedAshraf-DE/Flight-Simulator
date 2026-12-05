@@ -229,6 +229,11 @@ exit /b 0</Command>
     <ClInclude Include="src\phi.h" />
     <ClInclude Include="src\pid.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="flight.rc" />
+    <Image Include="branding\flight.ico" />
+    <Image Include="branding\flight-logo.png" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
