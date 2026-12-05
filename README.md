@@ -2,9 +2,9 @@
 
 **Enhanced edition developed by [Mohamed Ashraf](https://github.com/MohamedAshraf-DE) · 2026**
 
-[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-v1.0.0-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/MohamedAshraf-DE/Flight-Simulator/releases/tag/v1.0.0)
+[![Windows Installer](https://img.shields.io/badge/Windows%20Installer-v1.0.0-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/MohamedAshraf-DE/Flight-Simulator/releases/download/v1.0.0/Flight-Simulator-v1.0.0-Windows-x64-Setup.exe) [![Portable ZIP](https://img.shields.io/badge/Portable%20ZIP-v1.0.0-555?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MohamedAshraf-DE/Flight-Simulator/releases/tag/v1.0.0)
 
-**Windows x64 Portable Edition** — download the ZIP from the release page, extract all files, and run `flightsim.exe`. No Visual Studio required.
+**Windows x64 Installer** — download and run Setup for a Start Menu shortcut, an optional desktop shortcut and an uninstaller. The installer includes the required runtime files. Alternatively, extract the portable ZIP and run `flightsim.exe`. No Visual Studio required. The installer is unsigned; Windows may display a SmartScreen warning.
 
 ![Flight Simulator — Golden Hour Ring Challenge](docs/ring_challenge/02_hero_ring_golden_hour.png)
 
